@@ -10,3 +10,7 @@ sopssecret*
 *sopssecret*
 mounts/
 .envrc
+/kubeconfig
+/RUNAGAIN
+/kubernetes/apps/flux-system/sops-age.sops.yaml
+/kubernetes/apps/flux-system/flux-instance/app/deploy-key.sops.yaml

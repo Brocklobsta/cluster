@@ -1,0 +1,7 @@
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/${INSTALL_SCHEMATIC}:${TALOS_VERSION}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "${INSTALL_DISK}"

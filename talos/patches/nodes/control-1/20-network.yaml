@@ -1,0 +1,14 @@
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: mgmt
+selector:
+  match: mac(link.permanent_addr) == "${CONTROL1_MAC}"
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: mgmt
+up: true
+addresses:
+  - address: ${CONTROL1IP}/${CONTROL1_PREFIX}
+routes:
+  - gateway: ${GATEWAY}

@@ -27,6 +27,8 @@ A two-node, GitOps-managed home Kubernetes cluster powered by [Talos Linux](http
 
 This repository is the source of truth for the cluster. Flux continuously reconciles Kubernetes resources from Git, while Renovate proposes chart and image updates. Secrets and cluster environment values are encrypted with SOPS and Age.
 
+The [ClusterTool v5 migration notes](docs/migration/clustertool-v5-scaffold.md) describe the separate single-node target under root `talos/` and `kubernetes/`. The production layout below is unchanged; do not bootstrap the target until its settings and restore plan are ready.
+
 ### Platform
 
 | Area | Components |

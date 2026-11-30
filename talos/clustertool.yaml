@@ -1,0 +1,26 @@
+apiVersion: clustertool/v1
+kind: ClusterConfig
+clusterName: main
+# renovate: datasource=github-releases depName=siderolabs/talos
+talosVersion: v1.14.1
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: v1.37.2
+
+nodes:
+  - name: control-1
+    role: control-plane
+    address: ${CONTROL1IP}
+
+# Cilium and kubelet-csr-approver are installed before these steps by ClusterTool.
+bootstrap:
+  crd: []
+  steps:
+    - manifest: kubernetes/config/cluster-secrets.sops.yaml
+    - manifest: kubernetes/apps/flux-system/sops-age.sops.yaml
+    - manifest: kubernetes/apps/flux-system/flux-instance/app/deploy-key.sops.yaml
+    - chart: snapshot-controller
+    - chart: longhorn
+    - manifest: kubernetes/apps/system/longhorn/app/volumeSnapshotClass.yaml
+    - chart: flux-operator
+    - chart: flux-instance
+      wait: false

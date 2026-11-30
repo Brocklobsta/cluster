@@ -1,0 +1,30 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: flux-instance
+  namespace: flux-system
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: flux-instance
+    namespace: flux-system
+  values:
+    instance:
+      cluster:
+        networkPolicy: false
+      components:
+      - source-controller
+      - kustomize-controller
+      - helm-controller
+      - notification-controller
+      sync:
+        interval: 1h
+        kind: GitRepository
+        url: ${GIT_REPOSITORY}
+        ref: refs/heads/feat/clustertool-v5-single-node
+        path: kubernetes/flux-entry
+        name: cluster
+        pullSecret: deploy-key
+      distribution:
+        version: 2.10.1

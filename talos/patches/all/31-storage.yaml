@@ -1,0 +1,5 @@
+# Longhorn data is stored on EPHEMERAL; this does not allocate a separate disk.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: directory

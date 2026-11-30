@@ -11,3 +11,11 @@ creation_rules:
   - path_regex: talsecret.yaml
     age: age1xr3zztpafgxmfj0lmwy60su76kwvxgpqdreyax0u2aa99qaftpvsfggls6
 ## DO NOT REMOVE: Personal setting go under this line
+  - path_regex: ^kubernetes/.*\.(sops|secret)\.ya?ml$
+    age: age1xr3zztpafgxmfj0lmwy60su76kwvxgpqdreyax0u2aa99qaftpvsfggls6
+    encrypted_regex: '^(data|stringData)$'
+  - path_regex: ^kubernetes/.*values\.ya?ml$
+    age: age1xr3zztpafgxmfj0lmwy60su76kwvxgpqdreyax0u2aa99qaftpvsfggls6
+    encrypted_regex: "((?i)(displayname|email|pass|ca|id|bootstraptoken|secretboxencryptionsecret|secrets|password|cert|secret($|[^N])|key|token|^data$|^stringData))"
+  - path_regex: ^talos/secrets\.sops\.ya?ml$
+    age: age1xr3zztpafgxmfj0lmwy60su76kwvxgpqdreyax0u2aa99qaftpvsfggls6
