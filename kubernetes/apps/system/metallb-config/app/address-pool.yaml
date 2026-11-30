@@ -1,0 +1,19 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: main
+  namespace: metallb
+spec:
+  addresses:
+    - ${METALLB_RANGE}
+  autoAssign: false
+  avoidBuggyIPs: true
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: main
+  namespace: metallb
+spec:
+  ipAddressPools:
+    - main

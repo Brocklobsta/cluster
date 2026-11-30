@@ -3,3 +3,7 @@ kind: Kustomization
 resources:
 - snapshot-controller/ks.yaml
 - longhorn/ks.yaml
+- cert-manager/ks.yaml
+- clusterissuer/ks.yaml
+- metallb/ks.yaml
+- metallb-config/ks.yaml

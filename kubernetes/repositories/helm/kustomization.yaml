@@ -4,3 +4,5 @@ resources:
 - cilium.yaml
 - truecharts.yaml
 - home-ops-mirror.yaml
+- jetstack.yaml
+- metallb.yaml

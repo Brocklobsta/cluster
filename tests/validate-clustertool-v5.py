@@ -83,6 +83,7 @@ class Foundation(unittest.TestCase):
         ])
         self.assertEqual(set(self.releases), {
             "cilium", "kubelet-csr-approver", "snapshot-controller", "longhorn", "flux-operator", "flux-instance",
+            "metallb", "cert-manager", "clusterissuer", "envoy-gateway",
         })
         sources = {(d["kind"], d["metadata"]["namespace"], d["metadata"]["name"]) for d in self.sources}
         for name, rel in self.releases.items():
@@ -101,6 +102,51 @@ class Foundation(unittest.TestCase):
         self.assertEqual(str(longhorn["defaultSettings"]["defaultReplicaCount"]), "1")
         self.assertEqual(str(longhorn["persistence"]["defaultClassReplicaCount"]), "1")
         self.assertEqual(longhorn["defaultSettings"]["defaultDataPath"], "/var/mnt/longhorn")
+
+    def test_envoy_is_the_only_day_one_ingress_controller(self):
+        apps = {d["metadata"]["name"]: d["spec"] for d in self.apps if d["kind"] == "Kustomization"}
+        self.assertIn("envoy-gateway", apps)
+        for manifests in self.leaves.values():
+            self.assertNotIn("Ingress", {obj["kind"] for obj in manifests})
+        self.assertEqual({item["name"] for item in apps["envoy-gateway-listeners"]["dependsOn"]},
+                         {"envoy-gateway", "metallb-config", "clusterissuer"})
+        self.assertTrue(apps["envoy-gateway"]["wait"])
+        self.assertTrue(apps["metallb"]["wait"])
+        self.assertTrue(apps["cert-manager"]["wait"])
+        self.assertEqual(apps["metallb-config"]["dependsOn"], [{"name": "metallb"}])
+        self.assertEqual(apps["clusterissuer"]["dependsOn"], [{"name": "cert-manager"}])
+
+    def test_envoy_listeners_use_distinct_reserved_ips_and_local_tls(self):
+        manifests = self.leaves.get("envoy-gateway-listeners", [])
+        gateways = {d["metadata"]["name"]: d for d in manifests if d["kind"] == "Gateway"}
+        certs = [d for d in manifests if d["kind"] == "Certificate"]
+        self.assertEqual(len(certs), 1)
+        self.assertEqual(set(gateways), {"envoy-external", "envoy-internal"})
+        for scope in ("external", "internal"):
+            gw = gateways[f"envoy-{scope}"]
+            spec = gw["spec"]
+            self.assertEqual(spec["infrastructure"]["annotations"]["metallb.io/loadBalancerIPs"],
+                             f"${{ENVOY_{scope.upper()}_IP}}")
+            listeners = {l["name"]: l for l in spec["listeners"]}
+            self.assertEqual(listeners["http"]["allowedRoutes"]["namespaces"]["from"], "Same")
+            self.assertEqual(listeners["https"]["tls"]["certificateRefs"][0]["name"], certs[0]["spec"]["secretName"])
+            self.assertEqual(gw["metadata"]["namespace"], certs[0]["metadata"]["namespace"])
+            if scope == "external":
+                self.assertEqual(listeners["https"]["allowedRoutes"]["namespaces"], {
+                    "from": "Selector", "selector": {"matchLabels": {"gateway-access/external": "true"}},
+                })
+        redirect, = [d for d in manifests if d["kind"] == "HTTPRoute"]
+        self.assertEqual({p["name"] for p in redirect["spec"]["parentRefs"]}, set(gateways))
+        self.assertEqual(redirect["spec"]["rules"][0]["filters"][0]["requestRedirect"]["scheme"], "https")
+
+    def test_metallb_pool_cannot_auto_assign_the_reserved_ips(self):
+        manifests = self.leaves["metallb-config"]
+        pool, = [d for d in manifests if d["kind"] == "IPAddressPool"]
+        advertisement, = [d for d in manifests if d["kind"] == "L2Advertisement"]
+        self.assertIs(pool["spec"]["autoAssign"], False)
+        self.assertEqual(pool["spec"]["addresses"], ["${METALLB_RANGE}"])
+        self.assertEqual(advertisement["spec"]["ipAddressPools"], [pool["metadata"]["name"]])
+        self.assertEqual(pool["metadata"]["namespace"], "metallb")
 
 
 if __name__ == "__main__":

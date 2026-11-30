@@ -1,0 +1,47 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: clusterissuer
+  namespace: clusterissuer
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: clusterissuer
+      version: 13.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  install:
+    timeout: 30m
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    clusterIssuer:
+      selfSigned:
+        enabled: true
+        name: selfsigned
+      ACME:
+      - name: domain-0-le-staging
+        email: ${DOMAIN_0_EMAIL}
+        server: https://acme-staging-v02.api.letsencrypt.org/directory
+        type: cloudflare
+        cfapitoken: ${DOMAIN_0_CLOUDFLARE_TOKEN}
+      - name: domain-0-le-prod
+        email: ${DOMAIN_0_EMAIL}
+        server: https://acme-v02.api.letsencrypt.org/directory
+        type: cloudflare
+        cfapitoken: ${DOMAIN_0_CLOUDFLARE_TOKEN}
+    clusterCertificates:
+      certificates: []

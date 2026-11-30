@@ -1,0 +1,16 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: clusterissuer
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/apps/system/clusterissuer/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: cluster
+  wait: true
+  timeout: 35m
+  dependsOn:
+  - name: cert-manager

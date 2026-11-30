@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
 - flux-operator.yaml
 - flux-instance.yaml
+- envoy-gateway.yaml
