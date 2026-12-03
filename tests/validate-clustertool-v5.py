@@ -103,6 +103,11 @@ class Foundation(unittest.TestCase):
         self.assertEqual(str(longhorn["persistence"]["defaultClassReplicaCount"]), "1")
         self.assertEqual(longhorn["defaultSettings"]["defaultDataPath"], "/var/mnt/longhorn")
 
+    def test_restore_sources_are_available_without_legacy_infrastructure(self):
+        sources = {d["metadata"]["name"] for d in self.sources}
+        self.assertTrue({"cloudnative-pg", "prometheus-community", "grafana", "tuppr"} <= sources)
+        self.assertFalse({"flux-manifests", "ingress-nginx", "whereabouts"} & sources)
+
     def test_envoy_is_the_only_day_one_ingress_controller(self):
         apps = {d["metadata"]["name"]: d["spec"] for d in self.apps if d["kind"] == "Kustomization"}
         self.assertIn("envoy-gateway", apps)
