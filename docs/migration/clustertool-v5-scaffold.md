@@ -10,6 +10,8 @@ The [alfi0812/talos reference](https://gitlab.goeppel.dev/alfi0812/talos/-/tree/
 
 Its Flux webhook uses a dedicated `ListenerSet` and `HTTPRoute`, and its external auth uses Authelia. Review that pattern, but keep this cluster's public listener opt-in and verify Authentik against its actual outpost flow. Do not copy the reference cluster's identities, addresses, domains, certificates, private data, or auth policy.
 
+Follow the reference's domain Kustomizations and per-app `ks.yaml` → `app/` layout. Use `general` for ordinary apps, `auth` for Authentik, and `external-service` for Proxmox/TrueNAS frontends, alongside `media`, `observability`, `smarthome`, and platform domains. Use shared Namespace manifests for the three consolidated domains, with namespaced resources and Helm release storage explicitly assigned to the intended namespace. This intentionally differs from the reference's per-application namespaces for some observability charts. Preserve the existing app catalog, release identities where possible, and stopped workloads; don't add reference-only apps.
+
 ## What was exercised
 
 - Compared the checkout at `c26d8c49c3024276b90ceea2e549c1e5c7480f19` with the [v5.0.0 release](https://github.com/trueforge-org/clustertool/releases/tag/v5.0.0). Verified the Linux AMD64 archive against the upstream release checksum.
