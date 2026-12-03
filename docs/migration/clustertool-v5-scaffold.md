@@ -4,6 +4,12 @@ The migration branch integrates the v5 platform foundation alongside the unchang
 
 The approved target is one Talos VM on Proxmox `node-3`, rebuilt from backups with Envoy Gateway from day one. The old cluster will be deleted and addresses reused, so rollback is another restore, not powering the old cluster back on. Rehearse with isolated addresses/storage and prove recoverability before any wipe. The new node must not advertise reused addresses until the old cluster is offline and fenced. No destructive operation is part of this branch work.
 
+## Reference configuration
+
+The [alfi0812/talos reference](https://gitlab.goeppel.dev/alfi0812/talos/-/tree/e746944553213067f2b9bc5b0154085de44d54e8) provides a working-layout example to compare against the tagged upstream scaffold: early monitoring/Gateway CRDs, snapshot-controller and Longhorn before VolSync, CloudNativePG before the Barman plugin, and separate internal/external Envoy gateways. Its Longhorn settings also use one replica and `/var/mnt/longhorn`. Use these for ordering and chart integration, not as proof that our restore or bootstrap works.
+
+Its Flux webhook uses a dedicated `ListenerSet` and `HTTPRoute`, and its external auth uses Authelia. Review that pattern, but keep this cluster's public listener opt-in and verify Authentik against its actual outpost flow. Do not copy the reference cluster's identities, addresses, domains, certificates, private data, or auth policy.
+
 ## What was exercised
 
 - Compared the checkout at `c26d8c49c3024276b90ceea2e549c1e5c7480f19` with the [v5.0.0 release](https://github.com/trueforge-org/clustertool/releases/tag/v5.0.0). Verified the Linux AMD64 archive against the upstream release checksum.
