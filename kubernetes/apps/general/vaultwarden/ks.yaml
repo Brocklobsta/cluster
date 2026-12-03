@@ -1,0 +1,19 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: vaultwarden
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: plugin-barman-cloud
+    - name: longhorn
+    - name: kube-prometheus-stack
+    - name: volsync
+  interval: 10m
+  path: ./kubernetes/apps/general/vaultwarden/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: cluster
+  # Opt in only after the workload prerequisites and cutover fence are verified.
+  suspend: true

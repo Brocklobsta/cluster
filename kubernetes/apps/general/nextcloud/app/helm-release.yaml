@@ -1,0 +1,185 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: nextcloud
+      version: 50.0.2
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    # A successful major upgrade cannot be rolled back by Helm.
+    strategy:
+      name: RetryOnFailure
+  uninstall:
+    keepHistory: false
+  values:
+    global:
+      stopAll: false
+    TZ: America/Los_Angeles
+    dependencies:
+      postgresql:
+        enabled: true
+        mode: operator
+        depconfig:
+          postgresqlUsername: nextcloud
+          postgresqlDatabase: nextcloud
+          password: ${CNPG_PASSWORD}
+        operator:
+          monitoring:
+            enablePodMonitor: true
+          backups:
+            credentials: b2
+            # Never archive to the source store from the restore target.
+            enabled: false
+            scheduledBackups:
+              - name: daily-backup
+                schedule: 0 5 0 * * *
+                backupOwnerReference: self
+                immediate: true
+                suspend: false
+            destinationPath: s3://${S3_BUCKET}/nextcloud/cnpg
+            serverName: nextcloud-cnpg-main-pg18
+            revision: ''
+            target: prefer-standby
+          mode: recovery
+          pgVersion: 18
+          cluster:
+            imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+            instances: 1
+            singleNode: true
+          recovery:
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/nextcloud/cnpg
+            serverName: nextcloud-cnpg-main-pg18
+            revision: ''
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        path: ""
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    ingress:
+      main:
+        enabled: false
+    nextcloud:
+      collabora:
+        enabled: false
+        username: admin
+        password: "${ADMIN_PASSWORD}"
+      credentials:
+        initialAdminPassword: ${ADMIN_PASSWORD}
+        initialAdminUser: admin
+      general:
+        accessIP: ${ENVOY_EXTERNAL_IP}
+        default_phone_region: US
+    persistence:
+      config:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: config
+            src:
+              enabled: false
+              trigger:
+                schedule: 10 1 * * *
+            type: restic
+      data:
+        enabled: true
+        path: /mnt/Redwood/nextcloud
+        readOnly: false
+        server: ${TRUENAS_IP}
+        type: nfs
+      html:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: html
+            src:
+              enabled: false
+              trigger:
+                schedule: 20 1 * * *
+            type: restic
+    workload:
+      main:
+        strategy: Recreate
+      nginx:
+        strategy: Recreate
+        podSpec:
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: nextcloud
+                      app.kubernetes.io/name: nextcloud
+                      pod.name: main
+      notify:
+        strategy: Recreate
+        podSpec:
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: nextcloud
+                      app.kubernetes.io/name: nextcloud
+                      pod.name: main
+      imaginary:
+        strategy: Recreate
+      collabora:
+        strategy: Recreate
+      clamav:
+        strategy: Recreate
+    # Retain the old Redis PVC offline. Dump/restore into the new Valkey layout before cutover.
+    extraTpl:
+      - apiVersion: v1
+        kind: PersistentVolumeClaim
+        metadata:
+          name: nextcloud-redis-data
+          namespace: nextcloud
+          annotations:
+            helm.sh/resource-policy: keep
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 100Gi
+    # Render chart URL settings without publishing a route; Flux removes the placeholder.
+    route:
+      main:
+        enabled: true
+        gateway: migration-unbound
+        hostnames:
+          - cloud.${DOMAIN_0}
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: gateway.networking.k8s.io
+              kind: HTTPRoute
+            patch: "$patch: delete\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: placeholder\n"

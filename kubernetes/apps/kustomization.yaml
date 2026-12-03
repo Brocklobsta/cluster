@@ -5,3 +5,20 @@ resources:
 - system
 - flux-system
 - networking
+- auth
+- external-service
+- general
+- media
+- observability
+- smarthome
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+    patch: |-
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: not-used
+        labels:
+          notification.toolkit.fluxcd.io/github-status: enabled

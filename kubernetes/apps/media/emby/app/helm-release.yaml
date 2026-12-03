@@ -1,0 +1,105 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: emby
+  namespace: media
+spec:
+  releaseName: emby
+  targetNamespace: media
+  storageNamespace: media
+  interval: 15m
+  chart:
+    spec:
+      chart: emby
+      version: 29.0.5
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    global:
+      stopAll: false
+    TZ: America/Los_Angeles
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        path: ""
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      config:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: config
+            src:
+              enabled: false
+              trigger:
+                schedule: 20 8 * * *
+            type: restic
+      movies:
+        enabled: true
+        type: nfs
+        path: ${MOVIES_PATH}
+        server: ${TRUENAS_IP}
+        readOnly: false
+        mountPath: ${MOVIES_MOUNT_PATH}
+      series:
+        enabled: true
+        type: nfs
+        path: ${SERIES_PATH}
+        server: ${TRUENAS_IP}
+        readOnly: false
+        mountPath: ${SERIES_MOUNT_PATH}
+      music:
+        enabled: true
+        type: nfs
+        path: ${MUSIC_PATH}
+        server: ${TRUENAS_IP}
+        readOnly: false
+        mountPath: ${MUSIC_MOUNT_PATH}
+    service:
+      main:
+        enabled: true
+        loadBalancerIP: ${EMBY_IP}
+        ports:
+          main:
+            port: 8096
+            targetPort: 8096
+        type: LoadBalancer
+        integrations:
+          metallb:
+            enabled: true
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              resources:
+                limits:
+                  gpu.intel.com/i915: 1
+                  memory: 5Gi
+    autodiscovery:
+      enabled: true

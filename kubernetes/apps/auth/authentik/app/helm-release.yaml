@@ -1,0 +1,170 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authentik
+  namespace: authentik
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: authentik
+      version: 43.0.8
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    # A successful major upgrade cannot be rolled back by Helm.
+    strategy:
+      name: RetryOnFailure
+  uninstall:
+    keepHistory: false
+  values:
+    global:
+      stopAll: false
+    TZ: America/Los_Angeles
+    authentik:
+      credentials:
+        email: ${ADMIN_EMAIL}
+        password: ${ADMIN_PASSWORD}
+      email:
+        from: ${ADMIN_EMAIL}
+        host: protonmail-bridge.protonmail-bridge.svc.cluster.local
+        password: ${PROTONMAIL_PASSWORD}
+        port: 25
+        timeout: 10
+        useSSL: false
+        useTLS: false
+        username: ${PROTONMAIL_EMAIL}
+      general:
+        allowUserChangeEmail: true
+        allowUserChangeName: true
+        allowUserChangeUsername: false
+      outposts:
+        ldap:
+          enabled: true
+          token: ${AUTHENTIK_LDAP_TOKEN}
+    dependencies:
+      postgresql:
+        enabled: true
+        mode: operator
+        depconfig:
+          postgresqlUsername: authentik
+          postgresqlDatabase: authentik
+          password: ${CNPG_PASSWORD}
+        operator:
+          monitoring:
+            enablePodMonitor: true
+          backups:
+            credentials: b2
+            # Never archive to the source store from the restore target.
+            enabled: false
+            destinationPath: s3://${S3_BUCKET}/authentik/cnpg
+            serverName: authentik-cnpg-main-pg18
+            revision: ''
+            target: prefer-standby
+          mode: recovery
+          pgVersion: 18
+          cluster:
+            imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+            instances: 1
+            singleNode: true
+          recovery:
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/authentik/cnpg
+            serverName: authentik-cnpg-main-pg18
+            revision: ''
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        path: ""
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      blueprints:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: blueprints
+            src:
+              enabled: false
+              trigger:
+                schedule: 0 8 * * *
+            type: restic
+      certs:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: certs
+            src:
+              enabled: false
+              trigger:
+                schedule: 5 8 * * *
+            type: restic
+      geoip:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: geo-ip
+            src:
+              enabled: false
+              trigger:
+                schedule: 10 8 * * *
+            type: restic
+      media:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: media
+            src:
+              enabled: false
+              trigger:
+                schedule: 15 8 * * *
+            type: restic
+      templates:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: templates
+            src:
+              enabled: false
+              trigger:
+                schedule: 3 8 * * *
+            type: restic
+    # Render chart URL settings without publishing a route; Flux removes the placeholder.
+    route:
+      main:
+        enabled: true
+        gateway: migration-unbound
+        hostnames:
+          - auth.${DOMAIN_0}
+          - request.${DOMAIN_0}
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: gateway.networking.k8s.io
+              kind: HTTPRoute
+            patch: "$patch: delete\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: placeholder\n"

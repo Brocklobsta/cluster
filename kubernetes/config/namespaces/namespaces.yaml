@@ -2,13 +2,28 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: media
+  labels:
+    # Existing media charts require host/device access or VPN capabilities.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: observability
+  labels:
+    # Prometheus node-exporter needs its existing host-level access.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: smarthome
+  labels:
+    # Home Assistant needs host networking and a Zigbee device mount.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline

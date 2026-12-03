@@ -7,3 +7,13 @@ resources:
 - clusterissuer/ks.yaml
 - metallb/ks.yaml
 - metallb-config/ks.yaml
+- cloudnative-pg/ks.yaml
+- generic-device-plugin/ks.yaml
+- intel-device-plugin-gpu/ks.yaml
+- intel-device-plugin-operator/ks.yaml
+- kubernetes-reflector/ks.yaml
+- openebs/ks.yaml
+- plugin-barman-cloud/ks.yaml
+- spegel/ks.yaml
+- volsync/ks.yaml
+- system-upgrade

@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: static
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/apps/general/static/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: cluster
+  # Opt in only after the workload prerequisites and cutover fence are verified.
+  suspend: true
+  dependsOn:
+    - name: longhorn
+    - name: volsync
+    - name: kube-prometheus-stack

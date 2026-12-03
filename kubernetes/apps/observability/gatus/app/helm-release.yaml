@@ -1,0 +1,168 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gatus
+  namespace: observability
+spec:
+  releaseName: gatus
+  targetNamespace: observability
+  storageNamespace: observability
+  interval: 15m
+  chart:
+    spec:
+      chart: gatus
+      version: 6.0.1
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  install:
+    timeout: 30m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    # A successful major upgrade cannot be rolled back by Helm.
+    strategy:
+      name: RetryOnFailure
+    remediation:
+      retries: 3
+  values:
+    dependencies:
+      postgresql:
+        enabled: true
+        mode: operator
+        depconfig:
+          postgresqlUsername: gatus
+          postgresqlDatabase: gatus
+        operator:
+          mode: recovery
+          monitoring:
+            enablePodMonitor: true
+          pgVersion: 18
+          cluster:
+            imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+            skipEmptyWalArchiveCheck: false
+            instances: 1
+            singleNode: true
+          backups:
+            # Never archive to the source store from the restore target.
+            enabled: false
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/gatus/cnpg
+            serverName: gatus-cnpg-main-pg18
+            revision: ''
+            target: prefer-standby
+          recovery:
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/gatus/cnpg
+            serverName: gatus-cnpg-main-pg18
+            revision: ''
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        path: ""
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    portal:
+      open:
+        enabled: false
+    ingress:
+      main:
+        enabled: false
+    sidecar:
+      enable: true
+      enableService: true
+      enableIngress: false
+      autoIngress: false
+      autoService: false
+      enableHttproute: true
+      autoHttproute: false
+    configmap:
+      config:
+        enabled: true
+        data:
+          config.yaml: |
+            {{- if .Values.dependencies.postgresql.enabled }}
+            storage:
+              type: postgres
+              path: {{ (printf "%s?client_encoding=utf8" (.Values.dependencies.postgresql.depconfig.creds.complete | trimAll "\"")) | quote }}
+            {{- end }}
+            ui:
+              title: Status | Gatus
+              header: Status
+              # logo: https://avatars.githubusercontent.com/u/43101280
+              link: https://github.com/Brocklobsta
+              buttons:
+                - name: Github
+                  link: https://github.com/Brocklobsta
+                - name: cluster
+                  link: https://github.com/Brocklobsta/cluster
+            metrics: true
+            alerting:
+              discord:
+                webhook-url: ${GATUS_DISCORD_WEBHOOK}
+                default-alert:
+                  description: "health check failed"
+                  send-on-resolved: true
+            endpoints:
+              - name: Cloudflare
+                group: connectivity
+                url: icmp://1.1.1.1
+                interval: 60s
+                conditions:
+                  - "[CONNECTED] == true"
+                alerts:
+                  - type: discord
+              - name: Google
+                group: connectivity
+                url: icmp://8.8.8.8
+                interval: 60s
+                conditions:
+                  - "[CONNECTED] == true"
+                alerts:
+                  - type: discord
+              - name: Quad9
+                group: connectivity
+                url: icmp://9.9.9.9
+                interval: 60s
+                conditions:
+                  - "[CONNECTED] == true"
+                alerts:
+                  - type: discord
+              - name: ${DOMAIN_0}
+                group: cloudflare
+                url: https://${DOMAIN_0}
+                interval: 60s
+                conditions:
+                  - "[STATUS] == 200"
+                alerts:
+                  - type: discord
+            ### BUDDY ENDPOINTS
+              - name: Ping (Buddy)
+                group: buddy
+                url: icmp://${DOMAIN_0}
+                interval: 1m
+                ui:
+                  hide-url: true
+                  hide-hostname: true
+                conditions:
+                  - "[CONNECTED] == true"
+                alerts:
+                  - type: discord
+                  - minimum-reminder-interval: 12h
+            external-endpoints:
+              - name: Heartbeat (Buddy)
+                group: buddy
+                token: ${GATUS_BUDDY_HEARTBEAT_TOKEN}
+                heartbeat:
+                  interval: 5m
+                alerts:
+                  - type: discord
+                  - minimum-reminder-interval: 12h

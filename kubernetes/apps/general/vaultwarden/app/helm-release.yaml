@@ -1,0 +1,128 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: vaultwarden
+      version: 32.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    # A successful major upgrade cannot be rolled back by Helm.
+    strategy:
+      name: RetryOnFailure
+  uninstall:
+    keepHistory: false
+  values:
+    TZ: America/Los_Angeles
+    dependencies:
+      postgresql:
+        enabled: true
+        mode: operator
+        depconfig:
+          postgresqlUsername: vaultwarden
+          postgresqlDatabase: vaultwarden
+          password: ${CNPG_PASSWORD}
+        operator:
+          monitoring:
+            enablePodMonitor: true
+          backups:
+            credentials: b2
+            # Never archive to the source store from the restore target.
+            enabled: false
+            destinationPath: s3://${S3_BUCKET}/vaultwarden/cnpg
+            serverName: vaultwarden-cnpg-main-pg18
+            revision: ''
+            target: prefer-standby
+          mode: recovery
+          # Upgrade in place only after Trixie is running on both PG16 instances.
+          pgVersion: 18
+          cluster:
+            imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+            instances: 1
+            singleNode: true
+          recovery:
+            method: object_store
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/vaultwarden/cnpg
+            serverName: vaultwarden-cnpg-main-pg18
+            revision: ''
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      data:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: config
+            src:
+              enabled: false
+              trigger:
+                schedule: 0 10 * * *
+            type: restic
+    vaultwarden:
+      admin:
+        disableAdminToken: false
+        enabled: true
+        token: ${ADMIN_PASSWORD}
+      allowInvitation: true
+      allowSignups: false
+      showPasswordHint: true
+      log:
+        level: "info"
+      smtp:
+        authMechanism: Login
+        enabled: true
+        from: ${ADMIN_EMAIL}
+        fromName: Vaultwarden
+        heloName: ""
+        host: protonmail-bridge-smtp.protonmail-bridge.svc.cluster.local
+        invalidCertificate: true
+        invalidHostname: false
+        password: ${PROTONMAIL_PASSWORD}
+        port: 25
+        security: starttls
+        timeout: 15
+        user: ${PROTONMAIL_EMAIL}
+      verifySignup: true
+    # Render chart URL settings without publishing a route; Flux removes the placeholder.
+    route:
+      main:
+        enabled: true
+        gateway: migration-unbound
+        hostnames:
+          - vault.${DOMAIN_0}
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: gateway.networking.k8s.io
+              kind: HTTPRoute
+            patch: "$patch: delete\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: placeholder\n"

@@ -1,0 +1,151 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nzbget
+  namespace: media
+spec:
+  releaseName: nzbget
+  targetNamespace: media
+  storageNamespace: media
+  interval: 15m
+  chart:
+    spec:
+      chart: nzbget
+      version: 32.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    TZ: America/Los_Angeles
+    gluetunImage:
+      # Pin: see qbittorrent — upstream v3.41.x pprof nil-deref panic at
+      # internal/pprof/server.go:16, reproduced on bare configs.
+      repository: oci.trueforge.org/tccr/gluetun
+      tag: v3.40.0@sha256:a8189e29155e0f8142be1500ae068a92b189b1b25abbba036321e74d6389bf2b
+    addons:
+      gluetun:
+        enabled: true
+        container:
+          probes:
+            readiness:
+              enabled: true
+              type: exec
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+          resources:
+            # The addon default hides non-CPU/memory resources.
+            excludeExtra: false
+            limits:
+              truecharts.org/tun: 1
+          env:
+            FIREWALL: "on"
+            FIREWALL_OUTBOUND_SUBNETS: "192.168.1.0/24"
+            # NZBGet listens on 6789; the Service exposes 10057.
+            FIREWALL_INPUT_PORTS: "6789"
+            VPN_SERVICE_PROVIDER: protonvpn
+            VPN_TYPE: wireguard
+            # Use a separate Proton profile to avoid WireGuard endpoint roaming
+            # against qBittorrent's concurrently running tunnel.
+            WIREGUARD_ENDPOINT_IP:
+              secretKeyRef:
+                name: nzbget-vpn
+                expandObjectName: false
+                key: endpoint-ip
+            WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL:
+              secretKeyRef:
+                name: nzbget-vpn
+                expandObjectName: false
+                key: keepalive
+            WIREGUARD_ADDRESSES:
+              secretKeyRef:
+                name: nzbget-vpn
+                expandObjectName: false
+                key: addresses
+            WIREGUARD_PRIVATE_KEY:
+              secretKeyRef:
+                name: nzbget-vpn
+                expandObjectName: false
+                key: private-key
+            WIREGUARD_PUBLIC_KEY:
+              secretKeyRef:
+                name: nzbget-vpn
+                expandObjectName: false
+                key: public-key
+            # Usenet is outbound-only; no torrent port forwarding or HTTP proxy.
+            VPN_PORT_FORWARDING: "off"
+            HTTPPROXY: "off"
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+        path: nzbget
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      config:
+        size: 5Gi
+        volsync:
+          - name: config
+            type: restic
+            credentials: b2
+            # Read the existing source repository; backup upload stays disabled.
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              trigger:
+                schedule: 50 9 * * *
+      downloads:
+        enabled: true
+        type: nfs
+        path: ${DOWNLOADS_PATH}
+        server: ${TRUENAS_IP}
+        mountPath: ${DOWNLOADS_MOUNT_PATH}
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              # Shared paths remain visible to the existing Arr workloads.
+              args:
+                - -o
+                - DestDir=${DOWNLOADS_MOUNT_PATH}/usenet/completed
+                - -o
+                - InterDir=${DOWNLOADS_MOUNT_PATH}/usenet/intermediate
+              env:
+                NZBGET__USER: ${ADMIN_USER}
+                NZBGET__PASS: ${ADMIN_PASSWORD}
+              probes:
+                startup:
+                  enabled: true
+                  type: tcp
+                  port: 6789
+                readiness:
+                  enabled: true
+                  type: tcp
+                  port: 6789
+    global:
+      podCIDR: ${PODNET}
+      svcCIDR: ${SVCNET}

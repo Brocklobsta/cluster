@@ -1,0 +1,128 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  releaseName: qbittorrent
+  targetNamespace: media
+  storageNamespace: media
+  interval: 15m
+  chart:
+    spec:
+      # renovate: registryUrl=https://charts.truechartsoci.org
+      chart: qbittorrent
+      version: 27.0.1
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  install:
+    timeout: 30m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    portal:
+      open:
+        enabled: false
+    global:
+      stopAll: false
+      podCIDR: ${PODNET}
+      svcCIDR: ${SVCNET}
+    credentials:
+      b2:
+        type: s3
+        url: ${S3_ENDPOINT}
+        bucket: ${S3_BUCKET}
+        accessKey: ${S3_KEY_ID}
+        secretKey: ${S3_SECRET_KEY}
+        encrKey: ${S3_PASSWORD}
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      config:
+        volsync:
+          - name: config
+            type: restic
+            credentials: b2
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              trigger:
+                schedule: 40 9 * * *
+      downloads:
+        enabled: true
+        type: nfs
+        path: /mnt/Redwood/media/downloads
+        server: ${TRUENAS_IP}
+        readOnly: false
+        mountPath: /downloads
+    service:
+      proxy:
+        enabled: true
+        ports:
+          proxy:
+            enabled: true
+            port: 8888
+            protocol: "http"
+            targetPort: 8888
+    qbitportforward:
+      enabled: false
+      QBT_USERNAME: "${ADMIN_USER}"
+      QBT_PASSWORD: "${ADMIN_PASSWORD}"
+    gluetunImage:
+      # Pin: containerforge/gluetun:3.41.3 (the chart-republished default)
+      # panics at startup with a nil-pointer deref of
+      # pprof.Settings.BlockProfileRate at internal/pprof/server.go:16
+      # (called unconditionally from main._main). Upstream v3.41.x bug, hit
+      # by any config lacking the PPROF_BLOCK_PROFILE_RATE/MUTEX env vars
+      # which this chart's addon does not set; reproduced on a bare config,
+      # not workload-specific. Keep last known-good tccr build until fixed.
+      repository: oci.trueforge.org/tccr/gluetun
+      tag: v3.40.0@sha256:a8189e29155e0f8142be1500ae068a92b189b1b25abbba036321e74d6389bf2b
+    addons:
+      gluetun:
+        enabled: true
+        container:
+          probes:
+            readiness:
+              enabled: true
+              type: exec
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+          resources:
+            limits:
+              truecharts.org/tun: 1
+            excludeExtra: false
+          env:
+            FIREWALL: "on"
+            FIREWALL_OUTBOUND_SUBNETS: "192.168.1.0/24"
+            WIREGUARD_ENDPOINT_IP: "${VPN_ENDPOINT_IP}"
+            # WIREGUARD_ENDPOINT_PORT: 51820
+            QBT_USERNAME: "${ADMIN_USER}"
+            QBT_PASSWORD: "${ADMIN_PASSWORD}"
+            VPN_PORT_FORWARDING: "on"
+            VPN_PORT_FORWARDING_UP_COMMAND: >-
+              /bin/sh -c 'set -e;
+              sleep 5;
+              QBT_URL="http://127.0.0.1:10095";
+              COOKIE_FILE="/tmp/qbittorrent.cookies";
+              wget -O- --retry-connrefused --keep-session-cookies --save-cookies "$COOKIE_FILE" --post-data "username=$QBT_USERNAME&password=$QBT_PASSWORD" "$QBT_URL/api/v2/auth/login" >/dev/null;
+              wget -O- --retry-connrefused --load-cookies "$COOKIE_FILE" --post-data "json={\"listen_port\":{{`{{PORTS}}`}}}" "$QBT_URL/api/v2/app/setPreferences" 2>&1'
+            VPN_SERVICE_PROVIDER: "protonvpn"
+            VPN_TYPE: "wireguard"
+            WIREGUARD_ADDRESSES: "10.2.0.2/32"
+            WIREGUARD_PRIVATE_KEY: "${WIREGUARD_PRIVATE_KEY}"
+            WIREGUARD_PUBLIC_KEY: "${WIREGUARD_PUBLIC_KEY}"
+            FIREWALL_INPUT_PORTS: "10095,8888,8000"
+            HTTPPROXY: "on"

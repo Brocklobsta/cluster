@@ -1,0 +1,1015 @@
+{
+  "authentik_dependencies": {
+    "legacy_http_check": {
+      "port": 10230,
+      "service": "authentik/authentik-http"
+    },
+    "legacy_observation_verified": true,
+    "legacy_public": {
+      "hosts": {
+        "auth.${DOMAIN_0}": "/",
+        "request.${DOMAIN_0}": "/outpost.goauthentik.io"
+      },
+      "port": 10229,
+      "service": "authentik/authentik",
+      "ssl_passthrough_annotation": true,
+      "upstream_protocol_annotation": "HTTPS"
+    },
+    "target_status": "not-present-in-day-one"
+  },
+  "routes": [
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "LoadBalancer"
+      ],
+      "blockers": [
+        "homepage-ingress-discovery-not-migrated",
+        "non-clusterip-legacy-backend-review-required"
+      ],
+      "class": "external",
+      "hosts": [
+        "emby.${DOMAIN_0}",
+        "media.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "emby",
+      "name": "emby",
+      "rules": [
+        {
+          "host": "emby.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8096,
+          "service": "emby"
+        },
+        {
+          "host": "media.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8096,
+          "service": "emby"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/emby/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "emby"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "gatus-ingress-discovery-not-migrated"
+      ],
+      "class": "external",
+      "hosts": [
+        "status.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "gatus",
+      "name": "gatus",
+      "rules": [
+        {
+          "host": "status.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8080,
+          "service": "gatus"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/gatus/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "gatus"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [],
+      "class": "external",
+      "hosts": [
+        "graph.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "grafana",
+      "name": "grafana",
+      "rules": [
+        {
+          "host": "graph.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 3000,
+          "service": "grafana"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/grafana/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "grafana"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "http"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "unsupported-path-type:ImplementationSpecific"
+      ],
+      "class": "internal",
+      "hosts": [
+        "headlamp.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "headlamp",
+      "name": "headlamp",
+      "rules": [
+        {
+          "host": "headlamp.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "ImplementationSpecific",
+          "port": 80,
+          "service": "headlamp"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/headlamp/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "headlamp"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "homepage-ingress-discovery-not-migrated",
+        "trusted-proxy-and-websocket-rehearsal-required"
+      ],
+      "class": "external",
+      "hosts": [
+        "home.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "home-assistant",
+      "name": "home-assistant",
+      "rules": [
+        {
+          "host": "home.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8123,
+          "service": "home-assistant"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/apps/home-assistant/app/helm-release.yaml",
+      "target_namespace": "smarthome",
+      "verified": true,
+      "workload": "home-assistant"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [],
+      "class": "external",
+      "hosts": [
+        "pics.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "immich",
+      "name": "immich",
+      "rules": [
+        {
+          "host": "pics.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 10323,
+          "service": "immich"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/immich/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "immich"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [],
+      "class": "internal",
+      "hosts": [
+        "jellyfin.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "jellyfin",
+      "name": "jellyfin",
+      "rules": [
+        {
+          "host": "jellyfin.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8096,
+          "service": "jellyfin"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/jellyfin/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "jellyfin"
+    },
+    {
+      "auth": null,
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [],
+      "class": "external",
+      "hosts": [
+        "kromgo.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "kromgo",
+      "name": "kromgo",
+      "rules": [
+        {
+          "host": "kromgo.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 80,
+          "service": "kromgo"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/kromgo/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "kromgo"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "http-web"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed"
+      ],
+      "class": "internal",
+      "hosts": [
+        "alerts.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "kube-prometheus-stack",
+      "name": "kube-prometheus-stack-alertmanager",
+      "rules": [
+        {
+          "host": "alerts.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 9093,
+          "service": "kube-prometheus-stack-alertmanager"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/kube-prometheus-stack/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "kube-prometheus-stack"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "http-web"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed"
+      ],
+      "class": "internal",
+      "hosts": [
+        "metrics.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "kube-prometheus-stack",
+      "name": "kube-prometheus-stack-prometheus",
+      "rules": [
+        {
+          "host": "metrics.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 9090,
+          "service": "kube-prometheus-stack-prometheus"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/observability/kube-prometheus-stack/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "verified": true,
+      "workload": "kube-prometheus-stack"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "lid.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "lidarr",
+      "name": "lidarr",
+      "rules": [
+        {
+          "host": "lid.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8686,
+          "service": "lidarr"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/lidarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "lidarr"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "nzbget.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "nzbget",
+      "name": "nzbget",
+      "rules": [
+        {
+          "host": "nzbget.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 10057,
+          "service": "nzbget"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/nzbget/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "nzbget"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://request.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated",
+        "shared-legacy-host-review-required"
+      ],
+      "class": "external",
+      "hosts": [
+        "request.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "ombi",
+      "name": "ombi",
+      "rules": [
+        {
+          "host": "request.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 3579,
+          "service": "ombi"
+        }
+      ],
+      "same_class_host_collisions": [
+        "authentik/authentik"
+      ],
+      "source": "clusters/main/kubernetes/media/ombi/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "ombi"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "prowl.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "prowlarr",
+      "name": "prowlarr",
+      "rules": [
+        {
+          "host": "prowl.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 9696,
+          "service": "prowlarr"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/prowlarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "prowlarr"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "dl.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "qbittorrent",
+      "name": "qbittorrent",
+      "rules": [
+        {
+          "host": "dl.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 10095,
+          "service": "qbittorrent"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/qbittorrent/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "qbittorrent"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "rad.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "radarr",
+      "name": "radarr",
+      "rules": [
+        {
+          "host": "rad.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 7878,
+          "service": "radarr"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/radarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "radarr"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "codeserver"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed"
+      ],
+      "class": "internal",
+      "hosts": [
+        "recyclarr.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "recyclarr",
+      "name": "recyclarr",
+      "rules": [
+        {
+          "host": "recyclarr.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 12321,
+          "service": "recyclarr"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/recyclarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "recyclarr"
+    },
+    {
+      "auth": {
+        "method": "GET",
+        "response_headers": [
+          "Set-Cookie",
+          "X-authentik-username",
+          "X-authentik-groups",
+          "X-authentik-entitlements",
+          "X-authentik-email",
+          "X-authentik-name",
+          "X-authentik-uid"
+        ],
+        "signin": "https://auth.${DOMAIN_0}/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri",
+        "snippet": "proxy_set_header X-Forwarded-Host $http_host;",
+        "url": "http://authentik-http.authentik.svc.cluster.local:10230/outpost.goauthentik.io/auth/nginx"
+      },
+      "backend_port_names": [
+        "main"
+      ],
+      "backend_service_types": [
+        "ClusterIP"
+      ],
+      "blockers": [
+        "authentik-forward-auth-unrehearsed",
+        "homepage-ingress-discovery-not-migrated"
+      ],
+      "class": "internal",
+      "hosts": [
+        "son.${DOMAIN_0}"
+      ],
+      "legacy_namespace": "sonarr",
+      "name": "sonarr",
+      "rules": [
+        {
+          "host": "son.${DOMAIN_0}",
+          "path": "/",
+          "path_type": "Prefix",
+          "port": 8989,
+          "service": "sonarr"
+        }
+      ],
+      "same_class_host_collisions": [],
+      "source": "clusters/main/kubernetes/media/sonarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "verified": true,
+      "workload": "sonarr"
+    }
+  ],
+  "source_commit": "1e3b3667b5e42e9139d13082fade27f5f3d8af02",
+  "unchanged_ingresses": [
+    {
+      "class": "external",
+      "features": [
+        "unsupported-annotation:nginx.ingress.kubernetes.io/backend-protocol",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/force-ssl-redirect",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/ssl-passthrough"
+      ],
+      "name": "authentik",
+      "namespace": "authentik"
+    },
+    {
+      "class": "external",
+      "features": [
+        "unsupported-annotation:gatus.home-operations.com/endpoint"
+      ],
+      "name": "webhook-receiver",
+      "namespace": "flux-system"
+    },
+    {
+      "class": "tc-stopped",
+      "features": [],
+      "name": "gitea",
+      "namespace": "gitea"
+    },
+    {
+      "class": "external",
+      "features": [
+        "forward-auth"
+      ],
+      "name": "homepage",
+      "namespace": "homepage"
+    },
+    {
+      "class": "external",
+      "features": [],
+      "name": "it-tools",
+      "namespace": "it-tools"
+    },
+    {
+      "class": "internal",
+      "features": [
+        "forward-auth"
+      ],
+      "name": "kubernetes-dashboard",
+      "namespace": "kubernetes-dashboard"
+    },
+    {
+      "class": "internal",
+      "features": [],
+      "name": "longhorn",
+      "namespace": "longhorn-system"
+    },
+    {
+      "class": "external",
+      "features": [
+        "unsupported-annotation:nginx.ingress.kubernetes.io/configuration-snippet"
+      ],
+      "name": "nextcloud",
+      "namespace": "nextcloud"
+    },
+    {
+      "class": "external",
+      "features": [
+        "unsupported-annotation:nginx.ingress.kubernetes.io/proxy-buffering",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/proxy-connect-timeout",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/proxy-read-timeout",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/proxy-send-timeout"
+      ],
+      "name": "ollama",
+      "namespace": "ollama"
+    },
+    {
+      "class": "external",
+      "features": [
+        "forward-auth",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/backend-protocol",
+        "unsupported-annotation:traefik.frontend.passHostHeader"
+      ],
+      "name": "proxmox-gui-external-service",
+      "namespace": "proxmox-gui"
+    },
+    {
+      "class": "external",
+      "features": [
+        "unsupported-annotation:nginx.ingress.kubernetes.io/configuration-snippet"
+      ],
+      "name": "static",
+      "namespace": "static"
+    },
+    {
+      "class": "internal",
+      "features": [
+        "forward-auth"
+      ],
+      "name": "teslamate",
+      "namespace": "teslamate"
+    },
+    {
+      "class": "internal",
+      "features": [
+        "forward-auth",
+        "unsupported-annotation:nginx.ingress.kubernetes.io/backend-protocol",
+        "unsupported-annotation:traefik.frontend.passHostHeader"
+      ],
+      "name": "truenas-gui-external-service",
+      "namespace": "truenas-gui"
+    },
+    {
+      "class": "external",
+      "features": [],
+      "name": "vaultwarden",
+      "namespace": "vaultwarden"
+    }
+  ],
+  "workloads": [
+    {
+      "legacy_namespace": "emby",
+      "source": "clusters/main/kubernetes/media/emby/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "emby"
+    },
+    {
+      "legacy_namespace": "flaresolverr",
+      "source": "clusters/main/kubernetes/media/flaresolverr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "flaresolverr"
+    },
+    {
+      "legacy_namespace": "immich",
+      "source": "clusters/main/kubernetes/media/immich/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "immich"
+    },
+    {
+      "legacy_namespace": "jellyfin",
+      "source": "clusters/main/kubernetes/media/jellyfin/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "jellyfin"
+    },
+    {
+      "legacy_namespace": "lidarr",
+      "source": "clusters/main/kubernetes/media/lidarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "lidarr"
+    },
+    {
+      "legacy_namespace": "nzbget",
+      "source": "clusters/main/kubernetes/media/nzbget/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "nzbget"
+    },
+    {
+      "legacy_namespace": "ombi",
+      "source": "clusters/main/kubernetes/media/ombi/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "ombi"
+    },
+    {
+      "legacy_namespace": "prowlarr",
+      "source": "clusters/main/kubernetes/media/prowlarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "prowlarr"
+    },
+    {
+      "legacy_namespace": "qbittorrent",
+      "source": "clusters/main/kubernetes/media/qbittorrent/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "qbittorrent"
+    },
+    {
+      "legacy_namespace": "radarr",
+      "source": "clusters/main/kubernetes/media/radarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "radarr"
+    },
+    {
+      "legacy_namespace": "recyclarr",
+      "source": "clusters/main/kubernetes/media/recyclarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "recyclarr"
+    },
+    {
+      "legacy_namespace": "sonarr",
+      "source": "clusters/main/kubernetes/media/sonarr/app/helm-release.yaml",
+      "target_namespace": "media",
+      "workload": "sonarr"
+    },
+    {
+      "legacy_namespace": "alloy",
+      "source": "clusters/main/kubernetes/observability/alloy/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "alloy"
+    },
+    {
+      "legacy_namespace": "gatus",
+      "source": "clusters/main/kubernetes/observability/gatus/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "gatus"
+    },
+    {
+      "legacy_namespace": "grafana",
+      "source": "clusters/main/kubernetes/observability/grafana/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "grafana"
+    },
+    {
+      "legacy_namespace": "headlamp",
+      "source": "clusters/main/kubernetes/observability/headlamp/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "headlamp"
+    },
+    {
+      "legacy_namespace": "kromgo",
+      "source": "clusters/main/kubernetes/observability/kromgo/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "kromgo"
+    },
+    {
+      "legacy_namespace": "kube-prometheus-stack",
+      "source": "clusters/main/kubernetes/observability/kube-prometheus-stack/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "kube-prometheus-stack"
+    },
+    {
+      "legacy_namespace": "loki",
+      "source": "clusters/main/kubernetes/observability/loki/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "loki"
+    },
+    {
+      "legacy_namespace": "truenas-exporter",
+      "source": "clusters/main/kubernetes/observability/truenas-exporter/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "truenas-exporter"
+    },
+    {
+      "legacy_namespace": "unpoller",
+      "source": "clusters/main/kubernetes/observability/unpoller/app/helm-release.yaml",
+      "target_namespace": "observability",
+      "workload": "unpoller"
+    },
+    {
+      "legacy_namespace": "home-assistant",
+      "source": "clusters/main/kubernetes/apps/home-assistant/app/helm-release.yaml",
+      "target_namespace": "smarthome",
+      "workload": "home-assistant"
+    }
+  ]
+}

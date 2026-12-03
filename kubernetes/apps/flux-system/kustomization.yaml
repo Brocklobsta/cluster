@@ -4,3 +4,5 @@ resources:
 - namespace.yaml
 - flux-operator/ks.yaml
 - flux-instance/ks.yaml
+- flux-notifications/ks.yaml
+- flux-webhook/ks.yaml

@@ -1,0 +1,139 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: gitea
+      version: 28.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+      interval: 15m
+  timeout: 30m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    timeout: 30m
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    # A successful major upgrade cannot be rolled back by Helm.
+    strategy:
+      name: RetryOnFailure
+  uninstall:
+    keepHistory: false
+  values:
+    global:
+      stopAll: true
+    TZ: America/Los_Angeles
+    admin:
+      email: ${ADMIN_EMAIL}
+      password: ${ADMIN_PASSWORD}
+      username: brock
+    dependencies:
+      postgresql:
+        enabled: true
+        mode: operator
+        depconfig:
+          postgresqlUsername: gitea
+          postgresqlDatabase: gitea
+          password: ${CNPG_PASSWORD}
+        operator:
+          monitoring:
+            enablePodMonitor: true
+          backups:
+            credentials: b2
+            # Never archive to the source store from the restore target.
+            enabled: false
+            destinationPath: s3://${S3_BUCKET}/gitea/cnpg
+            serverName: gitea-cnpg-main-pg18
+            revision: ''
+            target: prefer-standby
+          mode: recovery
+          pgVersion: 18
+          cluster:
+            imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+            instances: 1
+            singleNode: true
+          recovery:
+            credentials: b2
+            destinationPath: s3://${S3_BUCKET}/gitea/cnpg
+            serverName: gitea-cnpg-main-pg18
+            revision: ''
+    credentials:
+      b2:
+        accessKey: ${S3_KEY_ID}
+        bucket: ${S3_BUCKET}
+        encrKey: ${S3_PASSWORD}
+        secretKey: ${S3_SECRET_KEY}
+        type: s3
+        url: ${S3_ENDPOINT}
+    customConfig:
+      - name: mailer
+        keys:
+          - name: ENABLED
+            value: "true"
+          - name: FROM
+            value: gitea@${DOMAIN_0}
+          - name: PROTOCOL
+            value: smtp+starttls
+          - name: SMTP_ADDR
+            value: protonmail-bridge.protonmail-bridge.svc.cluster.local
+          - name: SMTP_PORT
+            value: "25"
+          - name: FORCE_TRUST_SERVER_CERT
+            value: "true"
+          - name: USER
+            value: ${PROTONMAIL_EMAIL}
+          - name: PASSWD
+            value: ${PROTONMAIL_PASSWORD}
+      - name: service
+        keys:
+          - name: DISABLE_REGISTRATION
+            value: "true"
+          - name: REGISTER_EMAIL_CONFIRM
+            value: "true"
+      - name: oauth2_client
+        keys:
+          - name: ENABLE_AUTO_REGISTRATION
+            value: "true"
+      - name: openid
+        keys:
+          - name: ENABLE_OPENID_SIGNUP
+            value: "true"
+    ingress:
+      main:
+        enabled: false
+    persistence:
+      data:
+        volsync:
+          - credentials: b2
+            dest:
+              enabled: true
+            name: data
+            src:
+              enabled: false
+              trigger:
+                schedule: 25 8 * * *
+            type: restic
+    service:
+      ssh:
+        enabled: true
+        loadBalancerIP: ${GITEA_IP}
+        ports:
+          ssh:
+            enabled: true
+            port: 2222
+            targetPort: 2222
+        type: LoadBalancer
+        integrations:
+          metallb:
+            enabled: true

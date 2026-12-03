@@ -17,6 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BRANCH = "refs/heads/feat/clustertool-v5-single-node"
 
 
+class KustomizeLoader(yaml.SafeLoader):
+    pass
+
+
+# Go YAML emits Prometheus matchType '=' as a plain scalar. PyYAML resolves it
+# to its legacy YAML 1.1 value tag; treat it as the string Kubernetes sees.
+KustomizeLoader.add_constructor("tag:yaml.org,2002:value", KustomizeLoader.construct_scalar)
+
+
 class Foundation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -49,7 +58,7 @@ class Foundation(unittest.TestCase):
             env={**os.environ, "KUBECONFIG": str(cls.work / "no-kubeconfig")},
             check=True, capture_output=True, text=True,
         )
-        return [doc for doc in yaml.safe_load_all(proc.stdout) if doc]
+        return [doc for doc in yaml.load_all(proc.stdout, Loader=KustomizeLoader) if doc]
 
     def test_only_the_migration_branch_is_synced(self):
         sync = self.releases["flux-instance"]["spec"]["values"]["instance"]["sync"]
@@ -81,15 +90,64 @@ class Foundation(unittest.TestCase):
             {"manifest": "kubernetes/apps/system/longhorn/app/volumeSnapshotClass.yaml"},
             {"chart": "flux-operator"}, {"chart": "flux-instance", "wait": False},
         ])
-        self.assertEqual(set(self.releases), {
+        self.assertTrue({
             "cilium", "kubelet-csr-approver", "snapshot-controller", "longhorn", "flux-operator", "flux-instance",
             "metallb", "cert-manager", "clusterissuer", "envoy-gateway",
-        })
+            "cloudnative-pg", "plugin-barman-cloud", "volsync", "kube-prometheus-stack",
+        } <= self.releases.keys())
         sources = {(d["kind"], d["metadata"]["namespace"], d["metadata"]["name"]) for d in self.sources}
         for name, rel in self.releases.items():
             spec = rel["spec"]
             ref = spec["chartRef"] if "chartRef" in spec else spec["chart"]["spec"]["sourceRef"]
-            self.assertIn((ref["kind"], ref["namespace"], ref["name"]), sources, name)
+            self.assertIn((ref["kind"], ref.get("namespace", rel["metadata"]["namespace"]), ref["name"]), sources, name)
+
+    def test_domain_release_namespaces(self):
+        by_ns = {}
+        for name, rel in self.releases.items():
+            namespace = rel["metadata"]["namespace"]
+            by_ns.setdefault(namespace, set()).add(name)
+            for field in ("targetNamespace", "storageNamespace"):
+                self.assertEqual(rel["spec"].get(field, namespace), namespace, (name, field))
+        self.assertEqual(by_ns.get("media"), set("emby flaresolverr immich jellyfin lidarr nzbget ombi prowlarr qbittorrent radarr recyclarr sonarr".split()))
+        self.assertEqual(by_ns.get("observability"), set("alloy gatus grafana headlamp kromgo kube-prometheus-stack loki truenas-exporter unpoller".split()))
+        self.assertEqual(by_ns.get("smarthome"), {"home-assistant"})
+
+    def test_restore_stack_can_reconcile_but_application_writers_are_fenced(self):
+        apps = {d["metadata"]["name"]: d["spec"] for d in self.apps if d["kind"] == "Kustomization"}
+        self.assertEqual({name for name, spec in apps.items() if not spec.get("suspend", False)}, {
+            "cert-manager", "cilium", "cloudnative-pg", "clusterissuer", "envoy-gateway", "envoy-gateway-listeners",
+            "flux-instance", "flux-operator", "kube-prometheus-stack", "kubelet-csr-approver", "longhorn", "metallb",
+            "metallb-config", "plugin-barman-cloud", "snapshot-controller", "volsync",
+        })
+        for name in ("authentik", "nextcloud", "immich", "gitea", "home-assistant", "cloudflareddns", "tuppr", "tuppr-plans"):
+            self.assertTrue(apps.get(name, {}).get("suspend", False), name)
+
+    def test_route_review_outputs_are_not_reconciled(self):
+        self.assertEqual({obj["metadata"]["name"] for leaf in self.leaves.values() for obj in leaf
+                          if obj["kind"] in ("HTTPRoute", "TLSRoute", "ListenerSet", "SecurityPolicy")},
+                         {"https-redirect"})
+        for obj in self.config + self.apps + [obj for leaf in self.leaves.values() for obj in leaf]:
+            if obj["kind"] == "Namespace":
+                self.assertNotIn("gateway-access/external", obj["metadata"].get("labels", {}))
+
+    def test_github_integrations_are_ported_and_suspended(self):
+        apps = {d["metadata"]["name"]: d["spec"] for d in self.apps if d["kind"] == "Kustomization"}
+        for name, expected in (("flux-notifications", {"Provider", "Alert", "Secret"}),
+                               ("flux-webhook", {"Receiver", "Secret"})):
+            self.assertTrue(apps.get(name, {}).get("suspend", False), name)
+            self.assertEqual({r["kind"] for r in self.leaves[name]}, expected)
+
+    def test_gatus_restores_existing_pg18_catalog_instead_of_creating_empty_database(self):
+        op = self.releases["gatus"]["spec"]["values"]["dependencies"]["postgresql"]["operator"]
+        self.assertEqual(op["mode"], "recovery")
+        self.assertEqual(op["recovery"]["serverName"], "gatus-cnpg-main-pg18")
+        self.assertEqual(op["recovery"]["destinationPath"], "s3://${S3_BUCKET}/gatus/cnpg")
+        self.assertFalse(op["backups"]["enabled"])
+
+    def test_nzbget_uses_read_only_restore_for_its_existing_restic_claim(self):
+        v = self.releases["nzbget"]["spec"]["values"]["persistence"]["config"]["volsync"][0]
+        self.assertTrue(v["dest"]["enabled"])
+        self.assertFalse(v["src"]["enabled"])
 
     def test_primary_cni_and_one_replica_longhorn(self):
         for manifests in self.leaves.values():
