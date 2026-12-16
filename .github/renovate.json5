@@ -8,5 +8,25 @@
     "github>Brocklobsta/cluster//.github/kubectl.json5"
   ],
   // Keep updates in PRs rather than letting the new preset merge branches directly.
-  "ignorePresets": ["github>trueforge-org/renovate-config//.github/renovate/special/quickMerge.json5"]
+  "ignorePresets": ["github>trueforge-org/renovate-config//.github/renovate/special/quickMerge.json5"],
+
+  // Automerge policy: patch and minor updates merge automatically. With the
+  // inherited automergeType "pr", Renovate only merges once the PR's status
+  // checks are green. Everything else stays a PR for manual review.
+  "patch": { "enabled": true, "automerge": true },
+  "minor": { "enabled": true, "automerge": true },
+
+  // Major/breaking updates always get a PR, but are never automerged.
+  // This lifts the preset's dashboard-approval gate so pending majors
+  // (kube-prometheus-stack, recyclarr, ...) become real PRs on the next run.
+  // Talos/kubectl/kubelet majors stay dashboard-gated via .github/kubectl.json5.
+  "major": { "enabled": true, "automerge": false, "dependencyDashboardApproval": false },
+
+  // Digest updates replace image content without any version change,
+  // so treat them as potentially breaking and keep them under review.
+  "digest": { "enabled": true, "automerge": false },
+
+  // There are no lockfiles in this repo; do not inherit the preset's
+  // automerged lock-file maintenance.
+  "lockFileMaintenance": { "enabled": false }
 }
