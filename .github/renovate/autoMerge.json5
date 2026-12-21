@@ -1,0 +1,74 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    // Majors always get a PR and are never automerged. This lifts the
+    // dashboard-approval gate so pending majors become real PRs on the next
+    // run. Talos/kubectl/kubelet majors stay dashboard-gated (see below).
+    {
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "dependencyDashboardApproval": false
+    },
+    // Minors automerge except for control-plane-critical components, which
+    // stay PRs for manual review.
+    {
+      "matchUpdateTypes": ["minor"],
+      "matchPackageNames": [
+        "!/siderolabs/",
+        "!/fluxcd/",
+        "!/longhorn/",
+        "!/cilium/"
+      ],
+      "automerge": true
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "matchPackageNames": [
+        "!/siderolabs/"
+      ],
+      "automerge": true
+    },
+    // Digest updates replace image content without any version change, so
+    // treat them as potentially breaking and keep them under review.
+    {
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": ["pin", "pinDigest"],
+      "automerge": true
+    },
+    // kubectl / kubelet / Talos installer: never automerge on any update
+    // type. These rules come last so they override the generic rules above.
+    {
+      "description": "Block automerge for kubectl/kubelet/installer patch",
+      "matchUpdateTypes": ["patch"],
+      "matchPackageNames": [
+        "registry.k8s.io/kubectl",
+        "ghcr.io/siderolabs/kubelet",
+        "ghcr.io/siderolabs/installer"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Block automerge for kubectl/kubelet/installer minor",
+      "matchUpdateTypes": ["minor"],
+      "matchPackageNames": [
+        "registry.k8s.io/kubectl",
+        "ghcr.io/siderolabs/kubelet",
+        "ghcr.io/siderolabs/installer"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Dashboard-gate kubectl/kubelet/installer majors",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": [
+        "registry.k8s.io/kubectl",
+        "ghcr.io/siderolabs/kubelet",
+        "ghcr.io/siderolabs/installer"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
