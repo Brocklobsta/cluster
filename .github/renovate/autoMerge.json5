@@ -69,6 +69,13 @@
         "ghcr.io/siderolabs/installer"
       ],
       "dependencyDashboardApproval": true
+    },
+    // Reverted 2026-12-22: do not propose kubelet 1.38.x. Stay on the
+    // 1.37.x line (current: v1.37.4); patches within 1.37.x still allowed.
+    {
+      "description": "Pin kubelet below 1.38.0",
+      "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
+      "allowedVersions": "<1.38.0"
     }
   ]
 }
