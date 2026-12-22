@@ -35,5 +35,12 @@
   ],
 
   // There are no lockfiles in this repo.
-  "lockFileMaintenance": { "enabled": false }
+  "lockFileMaintenance": { "enabled": false },
+
+  // This repo has no CI checks by design (no .github/workflows). The
+  // Mend/Renovate GitHub App leaves a `queued` check suite on every PR,
+  // which makes GitHub report combined status as `pending` forever and
+  // Renovate defer every automerge ("branch status is yellow"). There
+  // are no tests to wait for, so treat the branch as green.
+  "ignoreTests": true
 }
