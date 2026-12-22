@@ -43,6 +43,19 @@ spec:
                 - |
                   bash /docker-entrypoint.d/99-install-fido.sh
                   exec bash /protonmail/entrypoint.sh
+    service:
+      smtp:
+        type: LoadBalancer
+        loadBalancerIP: ${PROTONMAIL_BRIDGE_SMTP_IP}
+        integrations:
+          metallb:
+            enabled: true
+      imap:
+        type: LoadBalancer
+        loadBalancerIP: ${PROTONMAIL_BRIDGE_IMAP_IP}
+        integrations:
+          metallb:
+            enabled: true
     credentials:
       b2:
         accessKey: ${S3_KEY_ID}
