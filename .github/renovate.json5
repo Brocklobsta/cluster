@@ -1,12 +1,46 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "dependencyDashboard": { "title": "Renovate Dashboard 🤖" },
   "schedule": ["before 05:00 AM"],
-  "timezone": "America/Los_Angeles",
+  "rebaseWhen": "conflicted",
+  "prHourlyLimit": 0,
+  "commitHourlyLimit": 0,
+
   "extends": [
     "config:recommended",
-    "github>trueforge-org/renovate-config",
-    "github>Brocklobsta/cluster//.github/kubectl.json5"
+    ":timezone(America/Los_Angeles)",
+    ":disableRateLimiting",
+    ":semanticCommits",
+    ":configMigration",
+    "helpers:pinGitHubActionDigests",
+    "github>Brocklobsta/cluster//.github/renovate/customManagers.json5",
+    "github>Brocklobsta/cluster//.github/renovate/kinds.json5",
+    "github>Brocklobsta/cluster//.github/renovate/semanticCommits.json5",
+    "github>Brocklobsta/cluster//.github/renovate/labels.json5",
+    "github>Brocklobsta/cluster//.github/renovate/autoMerge.json5",
+    "github>Brocklobsta/cluster//.github/renovate/groups.json5",
+    "github>Brocklobsta/cluster//.github/renovate/grafanaDashboards.json5"
   ],
-  // Keep updates in PRs rather than letting the new preset merge branches directly.
-  "ignorePresets": ["github>trueforge-org/renovate-config//.github/renovate/special/quickMerge.json5"]
+
+  "suppressNotifications": [
+    "prEditedNotification",
+    "prIgnoreNotification"
+  ],
+
+  "ignorePaths": [
+    "**/*.sops.*",
+    "**/.archive/**",
+    "**/archive/**",
+    "**/resources/**"
+  ],
+
+  // There are no lockfiles in this repo.
+  "lockFileMaintenance": { "enabled": false },
+
+  // This repo has no CI checks by design (no .github/workflows). The
+  // Mend/Renovate GitHub App leaves a `queued` check suite on every PR,
+  // which makes GitHub report combined status as `pending` forever and
+  // Renovate defer every automerge ("branch status is yellow"). There
+  // are no tests to wait for, so treat the branch as green.
+  "ignoreTests": true
 }

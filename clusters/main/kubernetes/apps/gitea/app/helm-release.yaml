@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: gitea
-      version: 28.0.0
+      version: 28.4.0
       sourceRef:
         kind: HelmRepository
         name: truecharts
@@ -32,7 +32,7 @@ spec:
     keepHistory: false
   values:
     global:
-      stopAll: true
+      stopAll: false
     TZ: America/Los_Angeles
     admin:
       email: ${ADMIN_EMAIL}

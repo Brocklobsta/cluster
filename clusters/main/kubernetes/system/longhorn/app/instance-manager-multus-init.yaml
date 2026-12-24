@@ -45,7 +45,7 @@ spec:
               path: "/spec/initContainers/-",
               value: Object.spec.initContainers{
                 name: "wait-for-multus",
-                image: "docker.io/alpine/kubectl:1.36.2@sha256:9b053116c5c9b746e466230ea3b8bd381757064ee483e236dbadcf7f798f73cf",
+                image: "docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569",
                 imagePullPolicy: "IfNotPresent",
                 command: ["/bin/sh", "-ec"],
                 args: [
