@@ -11,7 +11,7 @@ spec:
   chart:
     spec:
       chart: immich
-      version: 36.0.0
+      version: 42.0.5
       sourceRef:
         kind: HelmRepository
         name: truecharts
@@ -99,12 +99,12 @@ spec:
                 - -ec
                 - |
                   for directory in \
-                    /usr/src/app/upload/encoded-video \
-                    /usr/src/app/upload/library \
-                    /usr/src/app/upload/upload \
-                    /usr/src/app/upload/profile \
-                    /usr/src/app/upload/thumbs \
-                    /usr/src/app/upload/backups; do
+                    /data/encoded-video \
+                    /data/library \
+                    /data/upload \
+                    /data/profile \
+                    /data/thumbs \
+                    /data/backups; do
                     if [ ! -f "$${directory}/.immich" ]; then
                       echo "Creating Immich storage marker in $${directory}"
                       touch "$${directory}/.immich"
