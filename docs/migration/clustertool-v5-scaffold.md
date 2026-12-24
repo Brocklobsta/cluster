@@ -2,7 +2,7 @@
 
 The migration branch integrates the v5 platform foundation alongside the unchanged production tree under `clusters/main/` and `repositories/`. The target FluxInstance explicitly tracks `feat/clustertool-v5-single-node`, not `main`. Production Flux must continue to track `main` until a separate cutover. This branch is not a complete bootstrap or data migration and is not ready to merge.
 
-The approved target is one Talos VM on Proxmox `node-3`, rebuilt from backups with Envoy Gateway from day one. The old cluster will be deleted and addresses reused, so rollback is another restore, not powering the old cluster back on. Rehearse with isolated addresses/storage and prove recoverability before any wipe. The new node must not advertise reused addresses until the old cluster is offline and fenced. No destructive operation is part of this branch work.
+The approved target is one Talos VM on Proxmox `node-3`, rebuilt from backups with Envoy Gateway from day one. The old cluster will be deleted and addresses reused, so rollback is another restore, not powering the old cluster back on. **No spare resources exist for a parallel rehearsal VM**, so the migration runs as a single downtime cutover: fence the old cluster, install the new node, restore, validate, then open traffic. The new node must not advertise reused addresses until the old cluster is offline and fenced. No destructive operation is part of this branch work.
 
 ## Reference configuration
 
@@ -50,3 +50,7 @@ Follow the reference's domain Kustomizations and per-app `ks.yaml` → `app/` la
 ## Remaining gates, not branch-only work
 
 Verify isolated VM/disk capacity and target network details, test real backup readability and restores, resolve 19 claims with no observed backup evidence, and prove a cold pull of Immich’s pinned PostgreSQL image independent of source Gitea. Review direct LoadBalancer IPs separately, rehearse Envoy/Authentik with real Services and certificates, and port remaining app-facing routes before opening traffic. Only after these gates and a separately authorized cutover may reused addresses or the Zigbee coordinator be moved.
+
+### Downtime-only mode (no rehearsal VM)
+
+No spare Proxmox capacity exists to run a parallel test cluster, so the rehearsal phase is cancelled. The cutover is a single downtime window: fence writers, take final backups, power off and fence both old VMs, install the new single node on `node-3`, restore from the preserved backups, validate application-level behavior, and only then open traffic. Because there is no failback, the pre-fence backup/readability checks and the offline render/validation suite are the only safety net; a failed restore means rebuilding from the same preserved backups, not returning to the old cluster. Keep the old VM disks un-deleted until the new cluster passes acceptance, in case a rebuild from preserved backups is needed.

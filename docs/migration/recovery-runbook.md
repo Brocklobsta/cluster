@@ -2,6 +2,8 @@
 
 **NO GO for a wipe. Restore, backup reads, and target bootstrap have not been exercised.** The approved design is a new single Talos control-plane VM on the designated Proxmox host, restored from off-node data, with reused service addresses and Envoy Gateway on day one. Approval of that design is not a completed destruction gate. The inventory is read-only; this branch did not change production, fetch backup contents, create backups or mirrors, or test registry pulls.
 
+**Downtime-only mode:** no spare capacity exists for a parallel rehearsal VM, so this cutover runs once, in a single downtime window, with no failback. The pre-fence backup/readability checks in this runbook and the offline validation suite are the only safety net. Keep the old VM disks un-deleted until the new cluster passes acceptance.
+
 ## Read-only inventory
 
 From the repository root, use a known source kubeconfig context and an identity limited to reading the resources in the script. The example unsets an inherited kubeconfig override; omit that step if the intended context is in your explicit kubeconfig.
