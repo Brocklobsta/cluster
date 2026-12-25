@@ -70,7 +70,17 @@ spec:
             enabled: true
           nginx:
             enabled: true
+    # Backend removed: only the web UI (workload.ui) runs. The UI still
+    # receives the chart-default OLLAMA_BASE_URL pointing at the now-absent
+    # ollama-api service, so Ollama models are unavailable; point that env
+    # at another backend if one is added.
+    service:
+      api:
+        enabled: false
     persistence:
+      # Backend-only volume (/root/.ollama); no longer rendered.
+      config:
+        enabled: false
       data:
         volsync:
           - credentials: b2
@@ -83,14 +93,13 @@ spec:
             type: restic
             name: data
     workload:
+      # Ollama server: disabled. The chart requires one primary workload,
+      # so the UI takes over that role below (Deployment renamed ollama-ui
+      # -> ollama; Service, Ingress and ollama-data PVC are unchanged).
       main:
-        podSpec:
-          containers:
-            main:
-              env:
-                OLLAMA_FLASH_ATTENTION: 1
-                OLLAMA_KV_CACHE_TYPE: q8_0
+        enabled: false
       ui:
+        primary: true
         podSpec:
           containers:
             ui:
