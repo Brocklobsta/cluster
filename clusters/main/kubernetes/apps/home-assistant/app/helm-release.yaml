@@ -146,9 +146,6 @@ spec:
             zigbee: "true"
           hostNetwork: true
           containers:
-            main:
-              env:
-                UV_CONSTRAINT: /config/pip-constraints.txt
             matter:
               enabled: true
               imageSelector: matterServerImage
