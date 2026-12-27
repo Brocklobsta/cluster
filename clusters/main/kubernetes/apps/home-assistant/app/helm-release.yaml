@@ -146,6 +146,26 @@ spec:
             zigbee: "true"
           hostNetwork: true
           containers:
+            home-assistant:
+              enabled: true
+              env:
+                UV_CONSTRAINT: /config/pip-constraints.txt
+              probes:
+                readiness:
+                  enabled: true
+                  type: http
+                  port: 8123
+                  path: /
+                liveness:
+                  enabled: true
+                  type: http
+                  port: 8123
+                  path: /
+                startup:
+                  enabled: true
+                  type: http
+                  port: 8123
+                  path: /
             matter:
               enabled: true
               imageSelector: matterServerImage
