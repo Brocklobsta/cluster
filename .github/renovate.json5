@@ -2,7 +2,9 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "dependencyDashboard": { "title": "Renovate Dashboard 🤖" },
   "schedule": ["before 05:00 AM"],
-  "rebaseWhen": "conflicted",
+  // Native automerge under strict branch protection waits for an up-to-date
+  // branch, so update branches that are merely behind, not only conflicted.
+  "rebaseWhen": "behind-base-branch",
   "prHourlyLimit": 0,
   "commitHourlyLimit": 0,
 
