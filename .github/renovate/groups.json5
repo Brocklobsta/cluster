@@ -4,7 +4,7 @@
     {
       "description": ["Flux Group"],
       "groupName": "Flux",
-      "matchPackageNames": ["/fluxcd/"],
+      "matchPackageNames": ["/^(fluxcd(\\/|-|$)|.*\\/fluxcd(\\/|-|$))/"],
       "matchDatasources": ["docker", "github-tags"],
       "versioning": "semver",
       "group": {
@@ -14,7 +14,7 @@
     {
       "description": ["Intel Device Plugins Group"],
       "groupName": "Intel-Device-Plugins",
-      "matchPackageNames": ["/intel-device-plugins/"],
+      "matchPackageNames": ["/intel-device-plugins-/"],
       "matchDatasources": ["docker", "helm"],
       "group": {
         "commitMessageTopic": "{{{groupName}}} group"
@@ -23,7 +23,7 @@
     {
       "description": ["Talos Group"],
       "groupName": "Talos",
-      "matchPackageNames": ["/siderolabs/installer/", "/siderolabs/kubelet/"],
+      "matchPackageNames": ["/siderolabs\\/(installer|kubelet)$/"],
       "matchDatasources": ["docker"],
       "group": {
         "commitMessageTopic": "{{{groupName}}} group"

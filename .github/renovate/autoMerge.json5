@@ -13,20 +13,28 @@
     // stay PRs for manual review.
     {
       "matchUpdateTypes": ["minor"],
+      // Segment-anchored: chart depNames are bare ("longhorn"), image
+      // depNames are full ("longhornio/longhorn-instance-manager").
       "matchPackageNames": [
-        "!/siderolabs/",
-        "!/fluxcd/",
-        "!/longhorn/",
-        "!/cilium/"
+        "!/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/",
+        "!/^(fluxcd(\\/|-|$)|.*\\/fluxcd(\\/|-|$))/",
+        "!/^(longhorn(\\/|-|$)|.*\\/longhorn(\\/|-|$))/",
+        "!/^(cilium(\\/|-|$)|.*\\/cilium(\\/|-|$))/"
       ],
-      "automerge": true
+      // pr-comment: enable GitHub native automerge instead of merging in-run.
+      // Merging in-run stops Renovate after the first automerged branch
+      // (base branch moved); native automerge lets one run create all PRs
+      // and merges them as the Kubeconform check turns green.
+      "automerge": true,
+      "automergeType": "pr-comment"
     },
     {
       "matchUpdateTypes": ["patch"],
       "matchPackageNames": [
-        "!/siderolabs/"
+        "!/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/"
       ],
-      "automerge": true
+      "automerge": true,
+      "automergeType": "pr-comment"
     },
     // Digest updates replace image content without any version change, so
     // treat them as potentially breaking and keep them under review.
@@ -36,7 +44,8 @@
     },
     {
       "matchUpdateTypes": ["pin", "pinDigest"],
-      "automerge": true
+      "automerge": true,
+      "automergeType": "pr-comment"
     },
     // kubectl / kubelet / Talos installer: never automerge on any update
     // type. These rules come last so they override the generic rules above.
