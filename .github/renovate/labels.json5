@@ -34,19 +34,19 @@
       "addLabels": ["renovate/helm"]
     },
     {
-      "matchPackageNames": ["/siderolabs/", "registry.k8s.io/kubectl"],
+      "matchPackageNames": ["/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/", "registry.k8s.io/kubectl"],
       "addLabels": ["system-upgrade"]
     },
     {
-      "matchPackageNames": ["/fluxcd/"],
+      "matchPackageNames": ["/^(fluxcd(\\/|-|$)|.*\\/fluxcd(\\/|-|$))/"],
       "addLabels": ["fluxcd-update"]
     },
     {
-      "matchPackageNames": ["/longhorn/"],
+      "matchPackageNames": ["/^(longhorn(\\/|-|$)|.*\\/longhorn(\\/|-|$))/"],
       "addLabels": ["longhorn-update"]
     },
     {
-      "matchPackageNames": ["/cilium/"],
+      "matchPackageNames": ["/^(cilium(\\/|-|$)|.*\\/cilium(\\/|-|$))/"],
       "addLabels": ["cilium-update"]
     }
   ]

@@ -28,13 +28,13 @@
     },
     {
       "matchManagers": ["flux"],
-      "matchDepNames": ["/.*/.*/"],
+      "matchDepNames": ["/^.*\\/.*\\/.*$/"],
       "semanticCommitScope": "flux",
       "commitMessageTopic": "image {{depName}}"
     },
     {
       "matchManagers": ["flux"],
-      "matchDepNames": ["!/.*/.*/"],
+      "matchDepNames": ["!/^.*\\/.*\\/.*$/"],
       "semanticCommitScope": "flux",
       "commitMessageTopic": "chart {{depName}}"
     },
@@ -58,7 +58,7 @@
       "commitMessageTopic": "release {{depName}}"
     },
     {
-      "matchManagers": ["!/flux/", "!/devcontainer/"],
+      "matchManagers": ["!flux", "!devcontainer"],
       "matchDatasources": ["docker"],
       "semanticCommitScope": "deps",
       "commitMessageTopic": "image {{depName}}"

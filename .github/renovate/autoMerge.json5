@@ -13,18 +13,20 @@
     // stay PRs for manual review.
     {
       "matchUpdateTypes": ["minor"],
+      // Segment-anchored: chart depNames are bare ("longhorn"), image
+      // depNames are full ("longhornio/longhorn-instance-manager").
       "matchPackageNames": [
-        "!/siderolabs/",
-        "!/fluxcd/",
-        "!/longhorn/",
-        "!/cilium/"
+        "!/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/",
+        "!/^(fluxcd(\\/|-|$)|.*\\/fluxcd(\\/|-|$))/",
+        "!/^(longhorn(\\/|-|$)|.*\\/longhorn(\\/|-|$))/",
+        "!/^(cilium(\\/|-|$)|.*\\/cilium(\\/|-|$))/"
       ],
       "automerge": true
     },
     {
       "matchUpdateTypes": ["patch"],
       "matchPackageNames": [
-        "!/siderolabs/"
+        "!/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/"
       ],
       "automerge": true
     },
