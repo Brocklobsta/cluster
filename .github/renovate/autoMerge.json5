@@ -21,12 +21,14 @@
         "!/^(longhorn(\\/|-|$)|.*\\/longhorn(\\/|-|$))/",
         "!/^(cilium(\\/|-|$)|.*\\/cilium(\\/|-|$))/"
       ],
-      // pr-comment: enable GitHub native automerge instead of merging in-run.
-      // Merging in-run stops Renovate after the first automerged branch
-      // (base branch moved); native automerge lets one run create all PRs
-      // and merges them as the Kubeconform check turns green.
+      // automergeType "pr" + platformAutomerge: arm GitHub native
+      // auto-merge when the PR is created, so the platform merges it
+      // once required checks pass instead of Renovate waiting for a
+      // later run. "pr-comment" only posts a merge-bot comment and
+      // never arms auto-merge.
       "automerge": true,
-      "automergeType": "pr-comment"
+      "automergeType": "pr",
+      "platformAutomerge": true
     },
     {
       "matchUpdateTypes": ["patch"],
@@ -34,7 +36,8 @@
         "!/^(siderolabs(\\/|-|$)|.*\\/siderolabs(\\/|-|$))/"
       ],
       "automerge": true,
-      "automergeType": "pr-comment"
+      "automergeType": "pr",
+      "platformAutomerge": true
     },
     // Digest updates replace image content without any version change, so
     // treat them as potentially breaking and keep them under review.
@@ -45,7 +48,8 @@
     {
       "matchUpdateTypes": ["pin", "pinDigest"],
       "automerge": true,
-      "automergeType": "pr-comment"
+      "automergeType": "pr",
+      "platformAutomerge": true
     },
     // kubectl / kubelet / Talos installer: never automerge on any update
     // type. These rules come last so they override the generic rules above.
