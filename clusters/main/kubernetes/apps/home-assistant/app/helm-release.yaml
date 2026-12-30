@@ -36,7 +36,7 @@ spec:
     global:
       stopAll: false
     matterServerImage:
-      repository: ghcr.io/home-assistant-libs/python-matter-server
+      repository: ghcr.io/matter-js/matterjs-server
       pullPolicy: IfNotPresent
       tag: stable
     TZ: America/Los_Angeles
@@ -156,14 +156,14 @@ spec:
                   enabled: true
                   type: http
                   port: 5580
-                  path: /
+                  path: /health
                 liveness:
                   enabled: true
                   type: http
                   port: 5580
-                  path: /
+                  path: /health
                 startup:
                   enabled: true
                   type: http
                   port: 5580
-                  path: /
+                  path: /health
