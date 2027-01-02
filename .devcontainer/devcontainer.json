@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json",
   "name": "ForgeTool",
-  "image": "oci.trueforge.org/containerforge/devcontainer:4.4.0@sha256:d03561ede100e46ec8412266e3da6a70f16eda76b7439bdd057cc5a9bab28583",
+  "image": "oci.trueforge.org/containerforge/devcontainer:4.4.0@sha256:51885636f12d6192a8908792595ea25b8a74c649f923c7db7910044741f35663",
   "postStartCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}",
   "customizations": {
     "vscode": {
