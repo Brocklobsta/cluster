@@ -20,6 +20,12 @@ spec:
       name: RetryOnFailure
     remediation:
       retries: 3
+  valuesFrom:
+    - kind: Secret
+      name: teslamate-encryption-key
+      valuesKey: encryptionKey
+      targetPath: teslamate.encryptionKey
+      optional: false
   values:
     TZ: America/Los_Angeles
     dependencies:
