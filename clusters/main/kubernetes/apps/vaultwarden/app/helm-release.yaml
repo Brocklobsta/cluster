@@ -49,11 +49,13 @@ spec:
             destinationPath: s3://${S3_BUCKET}/vaultwarden/cnpg
             serverName: vaultwarden-cnpg-main-pg18
             revision: ''
-            target: prefer-standby
+            target: primary
           mode: recovery
           # Upgrade in place only after Trixie is running on both PG16 instances.
           pgVersion: 18
           cluster:
+            instances: 1
+            singleNode: true
             imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
           recovery:
             method: object_store
